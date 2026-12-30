@@ -1,0 +1,39 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="robots" content="noindex, nofollow, noimageindex"><meta name="referrer" content="no-referrer"><title>My Closet</title><link rel="icon" href="data:,">
+<style>
+@font-face { font-family: 'Instrument Sans'; src: url(font.woff2) format('woff2'); font-weight: 400 700; font-display: swap; }
+* { box-sizing: border-box; } body { margin: 0; background: #f4f0e8; color: #191919; font: 400 16px/1.4 'Instrument Sans', system-ui, sans-serif; } h1, h2, p { margin: 0; } h1 { font-size: clamp(38px, 5vw, 64px); font-weight: 600; letter-spacing: -.045em; line-height: 1; } h2 { font-size: 20px; font-weight: 600; letter-spacing: -.02em; margin-top: 12px; }
+button { font: inherit; color: inherit; background: none; border: 0; padding: 0; cursor: pointer; } :focus-visible { outline: 2px solid #191919; outline-offset: 3px; }
+nav { display: flex; gap: 28px; padding: 16px 0 26px; } nav a { color: #6a665e; text-decoration: none; font-weight: 500; font-size: 18px; padding: 8px 0; border-bottom: 2px solid transparent; } nav a[aria-current] { color: #191919; border-color: #191919; }
+main { padding: 0 clamp(18px, 4vw, 48px) 80px; } .filters { display: grid; gap: 14px; margin: 24px 0 30px; } .row { display: flex; flex-wrap: wrap; gap: 8px; } .pill { min-height: 42px; padding: 0 17px; border: 1px solid #191919; border-radius: 99px; font-weight: 600; } .pill.on { background: #191919; color: #fff; }
+.dots { gap: 10px; } .dot { width: 30px; height: 30px; border-radius: 50%; border: 1px solid rgb(0 0 0 / .2); } .dot.on { outline: 2px solid #191919; outline-offset: 2px; }
+.grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 28px 16px; } .grid button { text-align: center; font-weight: 500; line-height: 1.25; display: flex; flex-direction: column; } .grid img { width: 100%; aspect-ratio: 1; margin-bottom: 8px; } small { color: #6a665e; font-size: 14px; display: block; margin-top: 3px; width: 100%; }
+.looks { display: grid; grid-template-columns: repeat(3, 1fr); gap: 34px 20px; margin-top: 28px; } .bed { position: relative; aspect-ratio: 1; overflow: hidden; } .bed img { position: absolute; filter: drop-shadow(0 6px 7px rgb(40 25 10 / .24)); } .a { left: -1%; top: -1%; width: 55%; } .b { left: 46%; top: -1%; width: 55%; } .c { left: 23%; top: 46.5%; width: 55%; } .one .b { left: -3%; top: 9%; width: 64%; } .one .c { left: 39%; top: 14%; width: 70%; }
+dialog { border: 0; padding: 22px; background: #f4f0e8; color: inherit; width: min(560px, calc(100vw - 24px)); } dialog::backdrop { background: rgb(25 25 25 / .5); } dialog img { width: 100%; aspect-ratio: 1; } dialog h2 { font-size: 26px; } dialog .pill { margin-top: 18px; }
+[hidden] { display: none !important; }
+@media (max-width: 900px) { .looks { grid-template-columns: 1fr 1fr; } } @media (max-width: 600px) { .grid { grid-template-columns: repeat(2, 1fr); } .looks { grid-template-columns: 1fr; } .pill { padding: 0 14px; } }
+</style></head><body><main>
+<nav><a href="#closet">Closet</a><a href="#looks">Looks</a></nav>
+<section id="pc"><h1></h1><div class="filters"><div class="row" id="groups"></div><div class="row" id="kinds"></div><div class="row dots" id="colors"></div></div><div class="grid"></div></section>
+<section id="pl" hidden><h1></h1><div class="looks"></div></section>
+<dialog><img alt=""><h2></h2><small></small><button class="pill" type="button">Close</button></dialog>
+</main><script src="data.js"></script><script>
+const $ = (q) => document.querySelector(q), el = (t, c, x) => { const e = document.createElement(t); if (c) e.className = c; if (x) e.textContent = x; return e; };
+const f = { group: '', kind: '', color: '' }, cap = (s) => s[0].toUpperCase() + s.slice(1), img = (n, s, alt) => { const i = el('img'); i.src = `p/${n}${s}.webp`; i.alt = alt; i.loading = 'lazy'; return i; };
+const dlg = $('dialog'); dlg.querySelector('button').onclick = () => dlg.close(); dlg.onclick = (e) => { if (e.target === dlg) dlg.close(); };
+const open = (p) => { const i = dlg.querySelector('img'); i.src = `p/${p.n}.webp`; i.alt = p.name; dlg.querySelector('h2').textContent = p.name; dlg.querySelector('small').textContent = `${p.kind}, ${p.color}`; dlg.showModal(); };
+function draw() {
+  const pick = (box, key, opts, make) => { $(box).replaceChildren(...opts.map((o) => { const b = make(o); b.type = 'button'; b.classList.toggle('on', f[key] === o); b.setAttribute('aria-pressed', f[key] === o); b.onclick = () => { f[key] = f[key] === o ? '' : o; if (key === 'group') f.kind = ''; draw(); }; return b; })); };
+  const inGroup = PIECES.filter((p) => !f.group || p.group === f.group);
+  pick('#groups', 'group', ['', 'Tops', 'Jackets', 'Bottoms'], (o) => el('button', 'pill', o || 'All'));
+  pick('#kinds', 'kind', f.group && f.group !== 'Jackets' ? [...new Set(inGroup.map((p) => p.kind))] : [], (o) => el('button', 'pill', o));
+  pick('#colors', 'color', Object.keys(HEX).filter((c) => PIECES.some((p) => p.color === c)), (o) => { const b = el('button', 'dot'); b.style.background = HEX[o]; b.title = o; b.setAttribute('aria-label', cap(o)); return b; });
+  const list = inGroup.filter((p) => (!f.kind || p.kind === f.kind) && (!f.color || p.color === f.color));
+  $('#pc h1').textContent = `${list.length} ${list.length === 1 ? 'piece' : 'pieces'}`;
+  $('.grid').replaceChildren(...list.map((p) => { const b = el('button'); b.type = 'button'; b.append(img(p.n, 's', ''), p.name, el('small', '', `${p.kind}, ${p.color}`)); b.onclick = () => open(p); return b; }));
+}
+$('#pl h1').textContent = `${LOOKS.length} looks`;
+$('.looks').replaceChildren(...LOOKS.map((l) => { const d = el('div'), b = el('div', 'bed' + (l.a ? '' : ' one')); b.style.background = l.bg; for (const k of ['a', 'b', 'c']) if (l[k]) { const i = img(l[k], '', PIECES[l[k] - 1].name); i.className = k; b.append(i); } d.append(b, el('h2', '', l.name)); return d; }));
+const go = () => { const looks = location.hash === '#looks'; $('#pc').hidden = looks; $('#pl').hidden = !looks; document.querySelectorAll('nav a').forEach((a) => a.hash === (looks ? '#looks' : '#closet') ? a.setAttribute('aria-current', 'page') : a.removeAttribute('aria-current')); scrollTo(0, 0); };
+addEventListener('hashchange', go); draw(); go();
+</script></body></html>
